@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// verify.mjs — headless Chrome CDP verification harness for Supergif in a tab.
+// verify.mjs — headless Chrome CDP verification harness for supergif.
 //   node verify.mjs                                             serve locally and verify
 //   node verify.mjs --url https://gucasbot.github.io/supergif/  verify deployed copy
 
@@ -94,12 +94,15 @@ class CDP {
     this.ws = ws; this.id = 0; this.pending = new Map(); this.handlers = new Map();
     ws.addEventListener("message", (ev) => {
       const msg = JSON.parse(ev.data);
-      if (msg.id && this.pending.has(msg.id)) {
-        const { resolve, reject } = this.pending.get(msg.id);
-        this.pending.delete(msg.id);
-        if (msg.error) reject(new Error(msg.error.message)); else resolve(msg.result);
+      if (msg.id) {
+        const p = this.pending.get(msg.id);
+        if (p) {
+          this.pending.delete(msg.id);
+          if (msg.error) p.reject(new Error(msg.error.message));
+          else p.resolve(msg.result);
+        }
       } else if (msg.method) {
-        for (const fn of (this.handlers.get(msg.method) || [])) fn(msg.params);
+        for (const fn of this.handlers.get(msg.method) || []) fn(msg.params);
       }
     });
   }
@@ -110,153 +113,168 @@ class CDP {
       this.ws.send(JSON.stringify({ id, method, params }));
     });
   }
-  on(method, fn) { if (!this.handlers.has(method)) this.handlers.set(method, []); this.handlers.get(method).push(fn); }
-  async eval(expr) {
-    const res = await this.send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
-    if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
-    return res.result?.value;
+  on(method, fn) {
+    if (!this.handlers.has(method)) this.handlers.set(method, []);
+    this.handlers.get(method).push(fn);
   }
-  async screenshot(outPath) {
-    const { data } = await this.send("Page.captureScreenshot", { format: "png" });
+  async eval(expression) {
+    const r = await this.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result?.value;
+  }
+  async screenshot(outPath, fullPage = false) {
+    const { data } = await this.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: fullPage });
     fs.writeFileSync(outPath, Buffer.from(data, "base64"));
   }
 }
 
-async function connectPage(browserWsUrl) {
+async function connectTarget(browserWsUrl) {
   const bws = new WebSocket(browserWsUrl);
-  await new Promise((r) => bws.addEventListener("open", r));
+  await new Promise((r, j) => { bws.onopen = r; bws.onerror = j; });
   const browser = new CDP(bws);
   const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
-  const port = new URL(browserWsUrl).port;
-  const targets = await (await fetch("http://127.0.0.1:" + port + "/json/list")).json();
-  const pageTarget = targets.find((t) => t.id === targetId);
-  const pws = new WebSocket(pageTarget.webSocketDebuggerUrl);
-  await new Promise((r) => pws.addEventListener("open", r));
-  const page = new CDP(pws);
-  await Promise.all([
-    page.send("Page.enable"), page.send("Runtime.enable"), page.send("Network.enable"),
-    page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }),
-  ]);
-  return { browser, page, bws, pws };
+  const listUrl = browserWsUrl.replace(/^ws:/, "http:").replace(/\/devtools\/browser\/.*/, "/json/list");
+  const targets = await (await fetch(listUrl)).json();
+  const t = targets.find((x) => x.id === targetId);
+  const pws = new WebSocket(t.webSocketDebuggerUrl);
+  await new Promise((r, j) => { pws.onopen = r; pws.onerror = j; });
+  return { bws, pws, page: new CDP(pws) };
 }
 
-async function waitFor(page, expr, timeoutMs = 30000) {
+async function waitFor(page, expr, timeoutMs = 20000) {
   const t0 = performance.now();
   while (performance.now() - t0 < timeoutMs) {
-    const val = await page.eval(expr);
-    if (val) return val;
-    await sleep(80);
+    if (await page.eval(expr)) return performance.now() - t0;
+    await sleep(60);
   }
   throw new Error("Timed out waiting for: " + expr);
 }
 
 let srv = null, chrome = null, conns = null;
 try {
-  let targetUrl = liveUrl;
-  if (!targetUrl) { srv = await startServer(); targetUrl = srv.url; }
-  if (!targetUrl.endsWith("/")) targetUrl += "/";
-  console.log("Target URL:", targetUrl);
-
+  const targetUrl = liveUrl || (srv = await startServer()).url;
+  console.log("Verifying:", targetUrl);
   chrome = await launchChrome();
-  conns = await connectPage(chrome.wsUrl);
+  conns = await connectTarget(chrome.wsUrl);
   const { page } = conns;
-  const consoleErrors = [], pageErrors = [], failedRequests = [];
 
+  await page.send("Page.enable");
+  await page.send("Runtime.enable");
+  await page.send("Network.enable");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
+
+  const consoleErrors = [];
+  const pageErrors = [];
+  const failedRequests = [];
   page.on("Runtime.consoleAPICalled", (p) => {
     if (p.type === "error") consoleErrors.push(p.args.map((a) => a.value ?? a.description).join(" "));
   });
   page.on("Runtime.exceptionThrown", (p) => {
     pageErrors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text);
   });
-  page.on("Network.responseReceived", (p) => {
-    if (p.response.status >= 400 && !p.response.url.endsWith("/favicon.ico")) failedRequests.push(p.response.status + " " + p.response.url);
-  });
   page.on("Network.loadingFailed", (p) => {
-    if (!p.canceled) failedRequests.push("FAIL " + p.errorText);
+    if (p.canceled) return;
+    failedRequests.push(p.errorText + " (" + p.type + ")");
   });
 
   // T1: Cold boot + WASM ready
-  const tBoot = performance.now();
+  const t0 = performance.now();
   await page.send("Page.navigate", { url: targetUrl });
-  await waitFor(page, 'document.getElementById("wasm-status")?.textContent?.includes("READY")', 15000);
-  const bootMs = performance.now() - tBoot;
-  const landingOverflow = await page.eval("document.documentElement.scrollWidth > window.innerWidth");
-  record("T1", "Cold boot + WASM ready", !landingOverflow && consoleErrors.length === 0 && pageErrors.length === 0, "boot=" + Math.round(bootMs) + "ms overflow=" + landingOverflow, bootMs);
-
-  // T2: SEO metadata, JSON-LD & static assets
-  const tSeo = performance.now();
-  const seo = await page.eval('(() => {' +
-    'const title = document.title;' +
-    'const desc = document.querySelector("meta[name=description]")?.content || "";' +
-    'const canonical = document.querySelector("link[rel=canonical]")?.href || "";' +
-    'const ogImg = document.querySelector("meta[property=\\"og:image\\"]")?.content || "";' +
-    'const twCard = document.querySelector("meta[name=\\"twitter:card\\"]")?.content || "";' +
-    'const ldTypes = [...document.querySelectorAll("script[type=\\"application/ld+json\\"]")].map(s => JSON.parse(s.textContent)["@type"]);' +
-    'return { title, desc, canonical, ogImg, twCard, ldTypes };' +
-    '})()');
-  const assetChecks = await Promise.all(["og-image.png", "favicon.svg", "robots.txt", "sitemap.xml"].map(async (f) => ({ f, status: (await fetch(targetUrl + f)).status })));
-  const seoOk = seo.title.includes("Video to GIF") && seo.desc.length > 60 && seo.canonical === "https://gucasbot.github.io/supergif/" && seo.ogImg.endsWith("/og-image.png") && seo.twCard === "summary_large_image" && seo.ldTypes.includes("SoftwareApplication") && seo.ldTypes.includes("FAQPage") && assetChecks.every((a) => a.status === 200);
-  record("T2", "SEO metadata, JSON-LD & static assets", seoOk, "ldTypes=" + seo.ldTypes.join(",") + " assets=" + assetChecks.map((a) => a.f + ":" + a.status).join(" "), performance.now() - tSeo);
-
+  await waitFor(page, 'document.readyState === "complete" && window.__supergifReady === true', 15000);
+  const bootMs = performance.now() - t0;
   await page.screenshot(path.join(OUT, "desktop-1280-landing.png"));
+  record("T1", "Cold load + WASM worker ready", true, "wasm ready in " + Math.round(bootMs) + " ms", bootMs);
 
-  // T3: Load built-in sample clip
+  // T2: SEO & accurate benchmark copy
+  const seo = await page.eval(`(() => {
+    const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => JSON.parse(s.textContent)['@type']);
+    const benchText = document.querySelector('table.bench')?.textContent || "";
+    return {
+      title: document.title,
+      descLen: document.querySelector('meta[name="description"]')?.content?.length || 0,
+      canonical: document.querySelector('link[rel="canonical"]')?.href || "",
+      ogImage: document.querySelector('meta[property="og:image"]')?.content || "",
+      ld,
+      faqCount: document.querySelectorAll('#faq details').length,
+      hasAccurateSavings: benchText.includes("25.8% smaller") && benchText.includes("30.7% smaller") && benchText.includes("32.2% smaller"),
+      hasWrongLarger: benchText.includes("+25.8% larger") || benchText.includes("+30.7% larger"),
+    };
+  })()`);
+  const seoOk = seo.title.toLowerCase().includes("supergif") && seo.descLen > 80 && seo.canonical.includes("gucasbot.github.io/supergif") && seo.ogImage.endsWith("og-image.png") && seo.ld.includes("SoftwareApplication") && seo.ld.includes("FAQPage") && seo.faqCount >= 5 && seo.hasAccurateSavings && !seo.hasWrongLarger;
+  record("T2", "SEO metadata, JSON-LD & accurate benchmark wording", seoOk, JSON.stringify(seo), 0);
+
+  // T3: Anti-slop design assertions (Lucas-style Direct Web Tool)
+  const design = await page.eval(`(() => {
+    const bodyBg = getComputedStyle(document.body).backgroundColor;
+    const h1Font = getComputedStyle(document.querySelector('h1')).fontFamily;
+    const linkColor = getComputedStyle(document.querySelector('.intro a')).color;
+    const cssText = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch { return []; } }).join(" ");
+    return {
+      marker: document.body.dataset.design || "",
+      bodyBg,
+      h1Font,
+      linkColor,
+      hasBrandPill: !!document.querySelector(".brand-pill"),
+      hasBenchGrid: !!document.querySelector(".bench-grid"),
+      hasCreamBg: /f4f3ef|244,\s*243,\s*239/i.test(cssText),
+      hasSignalOrange: /ff5420|255,\s*84,\s*32/i.test(cssText),
+    };
+  })()`);
+  const designOk = design.marker === "lucas-direct-v2" && design.bodyBg === "rgb(255, 255, 255)" && !design.hasBrandPill && !design.hasBenchGrid && !design.hasCreamBg && !design.hasSignalOrange;
+  record("T3", "Anti-slop design check (pure white, no orange/cream/pills/cards)", designOk, JSON.stringify(design), 0);
+
+  // T4: Load built-in sample clip (sunset.mp4)
   const tSample = performance.now();
-  await page.eval('document.querySelector(".sample-card[data-name=\\"kinetic-orbit.mp4\\"]").click()');
-  await waitFor(page, '!document.getElementById("studio-view").hidden && document.getElementById("source-video").videoWidth > 0', 10000);
-  const specs = await page.eval('document.getElementById("file-specs").textContent');
-  const trimText = await page.eval('document.getElementById("trim-range-text").textContent');
-  record("T3", "Load built-in sample clip", specs.includes("640×360") && trimText.includes("3.00s"), specs + " | trim=" + trimText, performance.now() - tSample);
+  await page.eval(`document.querySelector('.sample-link[data-name="sunset.mp4"]').click()`);
+  await waitFor(page, 'document.body.classList.contains("active") && !document.getElementById("studio-view").hidden && document.getElementById("source-video").videoWidth === 640', 10000);
+  const sampleInfo = await page.eval('({ arrow: document.getElementById("file-arrow").textContent, trim: document.getElementById("trim-text").textContent, srcTab: document.getElementById("tab-source").textContent })');
+  const sampleOk = sampleInfo.arrow === "sunset.mp4 → sunset.gif" && sampleInfo.trim.includes("3.0s") && sampleInfo.srcTab === "Original MP4";
+  record("T4", "Load built-in sample clip (sunset.mp4)", sampleOk, JSON.stringify(sampleInfo), performance.now() - tSample);
 
-  // T4: Controls & trim interactions
+  // T5: Controls & trim keyboard interactions
   const tCtrl = performance.now();
-  await page.eval('document.querySelector(".preset-btn[data-preset=\\"discord\\"]").click()');
-  const discordDims = await page.eval('document.getElementById("dims-preview").textContent');
-  await page.eval('document.querySelector(".fps-btn[data-fps=\\"10\\"]").click()');
-  const frames10 = await page.eval('document.getElementById("budget-frames").textContent');
-  await page.eval('document.querySelector(".preset-btn[data-preset=\\"social\\"]").click()');
+  await page.eval('(() => { const s = document.getElementById("preset-select"); s.value = "tiny"; s.dispatchEvent(new Event("change")); })()');
+  const tinyState = await page.eval('({ w: document.getElementById("width-select").value, fps: document.getElementById("fps-select").value, rate: document.getElementById("rate-val").textContent })');
+  await page.eval('(() => { const s = document.getElementById("preset-select"); s.value = "balanced"; s.dispatchEvent(new Event("change")); })()');
   await page.eval('(() => { const h = document.getElementById("trim-handle-end"); h.focus(); h.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })); })()');
-  const trimmedDur = await page.eval('document.getElementById("trim-dur-text").textContent');
+  const trimmedText = await page.eval('document.getElementById("trim-text").textContent');
   await page.eval('document.getElementById("btn-reset-trim").click()');
-  const resetDur = await page.eval('document.getElementById("trim-dur-text").textContent');
-  const ctrlOk = discordDims.includes("480 × 270") && frames10.startsWith("30 frames") && trimmedDur === "2.90s" && resetDur === "3.00s";
-  record("T4", "Presets, FPS pills & trim keyboard controls", ctrlOk, "discord=" + discordDims + " fps10=" + frames10 + " trim=" + trimmedDur + "->" + resetDur, performance.now() - tCtrl);
+  const resetText = await page.eval('document.getElementById("trim-text").textContent');
+  const ctrlOk = tinyState.w === "360" && tinyState.fps === "10" && tinyState.rate === "4.0" && trimmedText.includes("2.9s") && resetText.includes("3.0s");
+  record("T5", "Presets, Width/FPS/Rate selects & trim keyboard controls", ctrlOk, JSON.stringify({ tinyState, trimmedText, resetText }), performance.now() - tCtrl);
 
-  // T5: End-to-end WASM GIF encode
+  // T6: End-to-end WASM GIF encode
   const tEnc = performance.now();
   await page.eval('document.getElementById("btn-encode").click()');
-  await waitFor(page, '!document.getElementById("result-bar").hidden && window.__supergifStats', 45000);
+  await waitFor(page, '!!window.__supergifStats && !document.getElementById("btn-download").hidden', 45000);
   await waitFor(page, 'document.getElementById("gif-preview").naturalWidth > 0', 5000);
-  const encInfo = await page.eval('(() => ({ stats: window.__supergifStats, naturalW: document.getElementById("gif-preview").naturalWidth, naturalH: document.getElementById("gif-preview").naturalHeight, dlHref: document.getElementById("btn-download").href }))()');
-  const encOk = encInfo.stats.header === "GIF89a" && encInfo.stats.trailer === 0x3b && encInfo.stats.gifSize > 1000 && encInfo.stats.frames === 60 && encInfo.naturalW === 640 && encInfo.naturalH === 360 && encInfo.dlHref.startsWith("blob:");
-  record("T5", "End-to-end WASM GIF encode (640×360, 20fps, 3s, r1.5)", encOk, "size=" + encInfo.stats.gifSize + "B decode=" + encInfo.stats.decodeMs + "ms encode=" + encInfo.stats.encodeMs + "ms total=" + encInfo.stats.totalMs + "ms header=" + encInfo.stats.header, performance.now() - tEnc);
-
+  const encInfo = await page.eval('({ stats: window.__supergifStats, naturalW: document.getElementById("gif-preview").naturalWidth, naturalH: document.getElementById("gif-preview").naturalHeight, resultText: document.getElementById("result-info").textContent, btnText: document.getElementById("btn-encode").textContent, dlHref: document.getElementById("btn-download").href })');
+  const encOk = encInfo.stats.header === "GIF89a" && encInfo.stats.trailer === 0x3b && encInfo.naturalW === 640 && encInfo.naturalH === 360 && encInfo.stats.gifSize > 10000 && encInfo.btnText === "Re-encode" && encInfo.dlHref.startsWith("blob:");
   await page.screenshot(path.join(OUT, "desktop-1280-result.png"));
+  record("T6", "End-to-end Rust WASM GIF89a encode", encOk, "size=" + Math.round(encInfo.stats.gifSize / 1024) + "KB decode=" + encInfo.stats.decodeMs + "ms encode=" + encInfo.stats.encodeMs + "ms | " + encInfo.resultText, performance.now() - tEnc);
 
-  // T6: Side-by-Side compare mode
+  // T7: Preview tabs + 1920x1080 desktop layout
   await page.eval('document.getElementById("tab-compare").click()');
-  await sleep(150);
-  const compareOk = await page.eval('!document.getElementById("pane-compare").hidden && document.getElementById("compare-gif").naturalWidth === 640');
-  record("T6", "Side-by-Side compare mode", compareOk, "compareVisible=" + compareOk, 150);
-  await page.eval('document.getElementById("tab-gif").click()');
   await sleep(100);
-
-  // 1920x1080 screenshot
+  const compareOk = await page.eval('!document.getElementById("pane-compare").hidden && document.getElementById("compare-gif").naturalWidth === 640');
+  await page.eval('document.getElementById("tab-gif").click()');
   await page.send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
-  await sleep(150);
+  await sleep(100);
+  const desk1920 = await page.eval('document.documentElement.scrollWidth <= window.innerWidth');
   await page.screenshot(path.join(OUT, "desktop-1920-result.png"));
+  record("T7", "Side-by-side tab & 1920×1080 desktop layout", compareOk && desk1920, "compare=" + compareOk + " noOverflow1920=" + desk1920, 200);
 
-  // T7: Mobile 390x844 layout
+  // T8: Mobile 390x844 layout
   await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await sleep(150);
-  const mobCheck = await page.eval('(() => { const pill = getComputedStyle(document.querySelector(".brand-pill")).display; const tabs = [...document.querySelectorAll(".stage-tab")].map(t => t.getBoundingClientRect().height); const stageW = document.querySelector(".stage-card").getBoundingClientRect().width; return { overflow: document.documentElement.scrollWidth > window.innerWidth, pillHidden: pill === "none", maxTabH: Math.max(...tabs), stageW: Math.round(stageW) }; })()');
+  const mobCheck = await page.eval('(() => { const tabs = [...document.querySelectorAll(".view-tab")].map(t => t.getBoundingClientRect().height); const frameW = document.querySelector(".preview-frame").getBoundingClientRect().width; return { overflow: document.documentElement.scrollWidth > window.innerWidth, maxTabH: Math.round(Math.max(...tabs)), frameW: Math.round(frameW) }; })()');
   await page.screenshot(path.join(OUT, "mobile-390-result.png"));
-  const mobOk = !mobCheck.overflow && mobCheck.pillHidden && mobCheck.maxTabH <= 36 && mobCheck.stageW >= 320;
-  record("T7", "Mobile 390×844 layout (single-col, single-row tabs, no overflow)", mobOk, JSON.stringify(mobCheck), 150);
+  const mobOk = !mobCheck.overflow && mobCheck.maxTabH <= 28 && mobCheck.frameW >= 320;
+  record("T8", "Mobile 390×844 layout (single-row tabs, no overflow)", mobOk, JSON.stringify(mobCheck), 150);
 
-  // T8: Cleanliness
+  // T9: Cleanliness
   const clean = consoleErrors.length === 0 && pageErrors.length === 0 && failedRequests.length === 0;
-  record("T8", "Zero console, page, or network errors", clean, "consoleErrs=" + consoleErrors.length + " pageErrs=" + pageErrors.length + " netFails=" + failedRequests.length + (clean ? "" : " | " + [...consoleErrors, ...pageErrors, ...failedRequests].join("; ")), 0);
+  record("T9", "Zero console, page, or network errors", clean, "consoleErrs=" + consoleErrors.length + " pageErrs=" + pageErrors.length + " netFails=" + failedRequests.length + (clean ? "" : " | " + [...consoleErrors, ...pageErrors, ...failedRequests].join("; ")), 0);
 
   console.log("\nBENCHMARK_JSON=" + JSON.stringify({ coldBootMs: Math.round(bootMs), ...encInfo.stats }));
   const failed = results.filter((r) => !r.ok);

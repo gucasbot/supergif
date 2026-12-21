@@ -3,37 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Supergif — Free Online Video to GIF Converter (MP4, MOV, WebM to Smaller GIF, No Upload)</title>
-  <meta name="description" content="Convert MP4, MOV, and WebM videos to animated GIFs 26–32% smaller than gifski and FFmpeg. Runs 100% locally in your browser via Rust WebAssembly — no upload, no watermark, no signup.">
+  <title>supergif — Free Online Video to GIF Converter (MP4, MOV, WebM to Smaller GIF, No Upload)</title>
+  <meta name="description" content="Convert MP4, MOV, and WebM videos to animated GIFs 25.8–32.2% smaller than gifski and FFmpeg. Runs 100% locally in your browser via Rust WebAssembly — no upload, no watermark, no signup.">
   <meta name="keywords" content="video to gif, mp4 to gif, mov to gif, webm to gif, compress gif, smaller gif, local gif converter, no upload gif maker, rust wasm gif encoder, supergif">
   <link rel="canonical" href="https://gucasbot.github.io/supergif/">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
-  <meta name="theme-color" content="#F4F3EF">
+  <meta name="theme-color" content="#ffffff">
 
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Supergif">
-  <meta property="og:title" content="Supergif — Video to GIF, 26–32% Smaller (Local Rust WASM)">
-  <meta property="og:description" content="Convert MP4, MOV, and WebM clips to crisp, smaller GIF89a files right in your browser. Zero uploads, no watermarks, powered by Rust WebAssembly.">
+  <meta property="og:site_name" content="supergif">
+  <meta property="og:title" content="supergif — Video to GIF in your browser (Rust WebAssembly)">
+  <meta property="og:description" content="Convert MP4, MOV, and WebM clips to compact GIF89a files directly in your browser. 25.8–32.2% smaller than gifski and FFmpeg. Zero uploads.">
   <meta property="og:url" content="https://gucasbot.github.io/supergif/">
   <meta property="og:image" content="https://gucasbot.github.io/supergif/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Supergif browser video to GIF converter interface showing 26–32% smaller GIFs via Rust WebAssembly">
+  <meta property="og:image:alt" content="supergif browser video to GIF converter powered by jordanful/supergif compiled to WebAssembly">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Supergif — Video to GIF, 26–32% Smaller (Local Rust WASM)">
-  <meta name="twitter:description" content="Convert MP4, MOV, and WebM clips to smaller GIF89a files right in your browser. Zero uploads, powered by Rust WebAssembly.">
+  <meta name="twitter:title" content="supergif — Video to GIF in your browser (Rust WebAssembly)">
+  <meta name="twitter:description" content="Convert MP4, MOV, and WebM clips to compact GIF89a files directly in your browser. Zero uploads, powered by Rust WebAssembly.">
   <meta name="twitter:image" content="https://gucasbot.github.io/supergif/og-image.png">
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "Supergif",
+    "name": "supergif",
     "applicationCategory": "MultimediaApplication",
     "operatingSystem": "Any (Web Browser)",
     "url": "https://gucasbot.github.io/supergif/",
-    "description": "Free browser-based video to GIF converter powered by jordanful/supergif compiled to Rust WebAssembly. Converts MP4, MOV, and WebM clips locally with no uploads, producing GIF89a files 26–32% smaller than gifski and FFmpeg at matched visual quality.",
+    "description": "Free browser-based video to GIF converter powered by jordanful/supergif compiled to Rust WebAssembly. Converts MP4, MOV, and WebM clips locally with no uploads, producing GIF89a files 25.8–32.2% smaller than gifski and FFmpeg at matched visual quality.",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -44,7 +44,7 @@
       "100% local in-browser Rust WebAssembly encoding with zero uploads",
       "Interactive timeline trim bar with 15-second sliding window",
       "Rate-distortion optimized LZW compression and scene-aware palettes",
-      "Presets for X/Social, Discord/Slack, Crisp detail, and Tiny file size"
+      "Presets for Balanced, Social / X, Crisp detail, and Tiny file size"
     ]
   }
   </script>
@@ -63,10 +63,10 @@
       },
       {
         "@type": "Question",
-        "name": "Why are Supergif GIFs smaller than FFmpeg or gifski?",
+        "name": "Why are supergif GIFs smaller than FFmpeg or gifski?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Supergif uses rate-distortion optimization inside the standard GIF89a format: it builds scene-aware palettes, holds unchanged pixels across frames, and prices pixel choices against the LZW compressor dictionary. Across 11 published benchmark clips at matched DSSIM quality, Supergif produced files 25.8% smaller than gifski, 30.7% smaller than FFmpeg, and 32.2% smaller than FFmpeg plus gifsicle --lossy=80."
+          "text": "Supergif uses rate-distortion optimization inside the standard GIF89a format: it builds scene-aware palettes, holds unchanged pixels across frames, and prices pixel choices against the LZW compressor dictionary. Across 11 published benchmark clips at matched DSSIM quality, supergif produced files 25.8% smaller than gifski, 30.7% smaller than FFmpeg, and 32.2% smaller than FFmpeg plus gifsicle --lossy=80."
         }
       },
       {
@@ -87,10 +87,10 @@
       },
       {
         "@type": "Question",
-        "name": "What does the Compression Rate slider do?",
+        "name": "What does the Rate slider do?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Compression Rate maps directly to Supergif's --rate parameter (0 to 12). The default is 1.0. Lower values like 0.5 preserve finer grain and motion detail; higher values like 2.5 to 4.0 trade subtle pixel differences for significantly smaller GIF file sizes."
+          "text": "Rate maps directly to supergif's --rate parameter (0 to 6 on the slider). Lower values like 0.5 preserve finer grain and motion detail; higher values like 2.5 to 4.0 trade subtle pixel differences for significantly smaller GIF file sizes."
         }
       },
       {
@@ -107,422 +107,212 @@
 
   <link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body data-design="lucas-direct-v2">
   <div id="global-drop-overlay" class="drop-overlay" hidden aria-hidden="true">
     <div class="drop-overlay-inner">
-      <span class="drop-overlay-badge">DROP VIDEO</span>
-      <p>MP4 · MOV · WebM — processed locally in WebAssembly</p>
+      <div class="drop-overlay-title">Drop video to convert</div>
+      <div class="drop-overlay-sub">MP4, MOV, WebM · processed locally in WebAssembly</div>
     </div>
   </div>
 
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="./" aria-label="Supergif home">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 28 28" width="28" height="28">
-            <rect width="28" height="28" rx="6" fill="#18181A"/>
-            <circle cx="14" cy="14" r="9" fill="none" stroke="#48484D" stroke-width="1.5"/>
-            <line x1="14" y1="14" x2="20" y2="8" stroke="#F4F3EF" stroke-width="1.8" stroke-linecap="round"/>
-            <circle cx="20" cy="8" r="2.8" fill="#FF5420"/>
-            <circle cx="14" cy="14" r="2" fill="#F4F3EF"/>
-          </svg>
-        </span>
-        <span class="brand-name">SUPERGIF</span>
-        <span class="brand-pill" id="wasm-status">WASM · LOCAL</span>
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#benchmarks">Benchmarks</a>
-        <a href="#how-it-works">How it works</a>
-        <a href="#faq">FAQ</a>
-        <a href="https://github.com/gucasbot/supergif" target="_blank" rel="noopener">GitHub</a>
-      </nav>
-    </div>
-  </header>
+  <main class="page">
+    <input id="file-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" hidden>
 
-  <main>
-    <section class="workspace-section" aria-label="Video to GIF converter">
-      <div class="container">
-        <div id="drop-view" class="drop-view">
-          <div class="hero-copy">
-            <h1>Video to GIF, <span class="accent">26–32% smaller.</span></h1>
-            <p class="hero-sub">Convert MP4, MOV, and WebM to GIF89a right in your browser using Rust WebAssembly. Zero uploads, no watermarks.</p>
-          </div>
+    <header class="header">
+      <div class="title-row">
+        <h1>supergif</h1>
+        <a id="btn-choose-another" class="back-link only-active-inline" href="#choose">← choose another video</a>
+      </div>
+      <p class="intro only-landing">
+        Convert MP4, MOV, or WebM clips to compact GIFs directly in your browser. All files are processed on your computer (nothing saved or uploaded). Powered by <a href="https://github.com/jordanful/supergif" target="_blank" rel="noopener">jordanful/supergif</a> compiled to WebAssembly. View the source code <a href="https://github.com/gucasbot/supergif" target="_blank" rel="noopener">here</a>.
+      </p>
+    </header>
 
-          <div id="dropzone" class="dropzone" role="region" aria-label="Upload video file">
-            <input id="file-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/*" hidden>
-            <div class="dropzone-icon" aria-hidden="true">
-              <svg viewBox="0 0 36 36" width="36" height="36" fill="none">
-                <rect x="3" y="6" width="30" height="24" rx="4" stroke="currentColor" stroke-width="1.75"/>
-                <path d="M15 13.5L23 18L15 22.5V13.5Z" fill="#FF5420"/>
-              </svg>
-            </div>
-            <div class="dropzone-actions">
-              <button type="button" id="btn-choose" class="btn btn-primary">Choose video</button>
-              <span class="dropzone-hint">or drag &amp; drop MP4, MOV, WebM anywhere · paste</span>
-            </div>
-            <div class="dropzone-meta">
-              <span>100% local · no server upload</span>
-              <span class="sep">·</span>
-              <span>15s max clip window</span>
-              <span class="sep">·</span>
-              <span>Standard GIF89a</span>
-            </div>
-          </div>
-
-          <div class="samples-bar">
-            <div class="samples-label">OR TRY A BUILT-IN SAMPLE</div>
-            <div class="samples-grid">
-              <button type="button" class="sample-card" data-sample="./samples/kinetic.mp4" data-name="kinetic-orbit.mp4">
-                <img src="./assets/sample-kinetic-thumb.png" alt="Kinetic Orbit sample video preview" width="128" height="72">
-                <div class="sample-info">
-                  <span class="sample-title">Kinetic Orbit</span>
-                  <span class="sample-meta">3.0s · 640×360 · 20 fps · 47 KB</span>
-                </div>
-                <span class="sample-go" aria-hidden="true">Load →</span>
-              </button>
-              <button type="button" class="sample-card" data-sample="./samples/sunset.mp4" data-name="twilight-sunset.mp4">
-                <img src="./assets/sample-sunset-thumb.png" alt="Twilight Sunset sample video preview" width="128" height="72">
-                <div class="sample-info">
-                  <span class="sample-title">Twilight Sunset</span>
-                  <span class="sample-meta">3.0s · 640×360 · 20 fps · 38 KB</span>
-                </div>
-                <span class="sample-go" aria-hidden="true">Load →</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div id="studio-view" class="studio-view" hidden>
-          <div class="studio-topbar">
-            <div class="file-summary">
-              <span class="file-dot" aria-hidden="true"></span>
-              <span id="file-name" class="file-name">clip.mp4</span>
-              <span id="file-specs" class="file-specs">640×360 · 3.00s · 47 KB</span>
-            </div>
-            <div class="topbar-actions">
-              <button type="button" id="btn-new-video" class="btn btn-ghost btn-sm">Change video</button>
-            </div>
-          </div>
-
-          <div class="studio-grid">
-            <div class="stage-column">
-              <div class="stage-card">
-                <div class="stage-tabs" role="tablist" aria-label="Preview mode">
-                  <button type="button" role="tab" id="tab-source" class="stage-tab active" aria-selected="true">Source Video</button>
-                  <button type="button" role="tab" id="tab-gif" class="stage-tab" aria-selected="false" disabled>Encoded GIF</button>
-                  <button type="button" role="tab" id="tab-compare" class="stage-tab" aria-selected="false" disabled>Side-by-Side</button>
-                  <span id="stage-badge" class="stage-badge">SOURCE</span>
-                </div>
-
-                <div class="viewport" id="viewport">
-                  <div id="pane-source" class="viewport-pane">
-                    <video id="source-video" muted loop playsinline preload="auto"></video>
-                  </div>
-                  <div id="pane-gif" class="viewport-pane" hidden>
-                    <img id="gif-preview" alt="Encoded animated GIF preview">
-                  </div>
-                  <div id="pane-compare" class="viewport-pane compare-pane" hidden>
-                    <div class="compare-half">
-                      <span class="compare-label">SOURCE</span>
-                      <video id="compare-video" muted loop playsinline preload="auto"></video>
-                    </div>
-                    <div class="compare-half">
-                      <span class="compare-label compare-label-gif">SUPERGIF</span>
-                      <img id="compare-gif" alt="Encoded GIF comparison">
-                    </div>
-                  </div>
-                </div>
-
-                <div id="progress-tray" class="progress-tray" hidden aria-live="polite">
-                  <div class="progress-top">
-                    <span id="progress-label" class="progress-label">Decoding frames…</span>
-                    <div class="progress-right">
-                      <span id="progress-pct" class="progress-pct">0%</span>
-                      <button type="button" id="btn-cancel" class="btn-link">Cancel</button>
-                    </div>
-                  </div>
-                  <div class="progress-track">
-                    <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
-                  </div>
-                </div>
-
-                <div class="trim-panel">
-                  <div class="trim-header">
-                    <button type="button" id="btn-play" class="btn-icon" aria-label="Play or pause source video" title="Play / Pause (Space)">
-                      <svg id="icon-play" viewBox="0 0 16 16" width="14" height="14"><path d="M4 2.5L13 8L4 13.5V2.5Z" fill="currentColor"/></svg>
-                      <svg id="icon-pause" viewBox="0 0 16 16" width="14" height="14" hidden><rect x="3.5" y="2.5" width="3" height="11" rx="0.7" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="0.7" fill="currentColor"/></svg>
-                    </button>
-                    <div class="trim-readout" id="trim-readout">
-                      <span id="trim-range-text">0.00s – 3.00s</span>
-                      <span class="trim-dur" id="trim-dur-text">3.00s</span>
-                    </div>
-                    <button type="button" id="btn-reset-trim" class="btn-link">Reset trim</button>
-                  </div>
-
-                  <div id="trim-track" class="trim-track" aria-label="Trim clip timeline">
-                    <div id="trim-window" class="trim-window" title="Drag to slide selection">
-                      <div id="trim-handle-start" class="trim-handle trim-handle-start" role="slider" tabindex="0" aria-label="Trim start time"></div>
-                      <div id="trim-handle-end" class="trim-handle trim-handle-end" role="slider" tabindex="0" aria-label="Trim end time"></div>
-                    </div>
-                    <div id="trim-playhead" class="trim-playhead"></div>
-                  </div>
-
-                  <div id="cap-notice" class="cap-notice" hidden>
-                    Clip capped to 15s window (Supergif holds frames in memory) — drag the orange window to pick any segment.
-                  </div>
-                </div>
-              </div>
-
-              <div id="result-bar" class="result-bar" hidden>
-                <div class="result-stats">
-                  <div class="stat-tile">
-                    <span class="stat-label">GIF SIZE</span>
-                    <span id="stat-size" class="stat-value">—</span>
-                    <span id="stat-ratio" class="stat-sub">—</span>
-                  </div>
-                  <div class="stat-tile">
-                    <span class="stat-label">DIMENSIONS</span>
-                    <span id="stat-dims" class="stat-value">—</span>
-                    <span id="stat-rate-used" class="stat-sub">—</span>
-                  </div>
-                  <div class="stat-tile">
-                    <span class="stat-label">FRAMES</span>
-                    <span id="stat-frames" class="stat-value">—</span>
-                    <span id="stat-fps-used" class="stat-sub">—</span>
-                  </div>
-                  <div class="stat-tile">
-                    <span class="stat-label">ENCODE TIME</span>
-                    <span id="stat-time" class="stat-value">—</span>
-                    <span id="stat-decode-time" class="stat-sub">—</span>
-                  </div>
-                </div>
-                <div class="result-actions">
-                  <a id="btn-download" class="btn btn-primary" download="supergif.gif" href="#">Download .gif</a>
-                </div>
-              </div>
-
-              <div id="error-banner" class="error-banner" hidden role="alert"></div>
-            </div>
-
-            <aside class="control-deck" aria-label="Encoding settings">
-              <div class="deck-group">
-                <div class="deck-label-row">
-                  <span class="deck-label">PRESET</span>
-                  <span id="preset-hint" class="deck-micro">Quick targets</span>
-                </div>
-                <div class="preset-grid" role="group" aria-label="Encoding presets">
-                  <button type="button" class="preset-btn active" data-preset="social">
-                    <span class="preset-name">Social / X</span>
-                    <span class="preset-spec">640px · 20fps · r1.5</span>
-                  </button>
-                  <button type="button" class="preset-btn" data-preset="discord">
-                    <span class="preset-name">Discord / Slack</span>
-                    <span class="preset-spec">480px · 20fps · r2.5</span>
-                  </button>
-                  <button type="button" class="preset-btn" data-preset="crisp">
-                    <span class="preset-name">Crisp</span>
-                    <span class="preset-spec">640px · 20fps · r0.5</span>
-                  </button>
-                  <button type="button" class="preset-btn" data-preset="tiny">
-                    <span class="preset-name">Tiny</span>
-                    <span class="preset-spec">360px · 10fps · r4.0</span>
-                  </button>
-                </div>
-              </div>
-
-              <div class="deck-group">
-                <div class="deck-label-row">
-                  <label class="deck-label" for="width-range">WIDTH (PX)</label>
-                  <span id="dims-preview" class="deck-mono">640 × 360</span>
-                </div>
-                <div class="slider-row">
-                  <input id="width-range" type="range" min="160" max="960" step="2" value="640">
-                  <input id="width-num" type="number" min="64" max="1280" step="2" value="640" aria-label="Output width in pixels">
-                </div>
-              </div>
-
-              <div class="deck-group">
-                <div class="deck-label-row">
-                  <span class="deck-label">FRAME RATE (FPS)</span>
-                  <span class="deck-micro">Exact GIF timing</span>
-                </div>
-                <div class="fps-pills" role="group" aria-label="Frames per second">
-                  <button type="button" class="fps-btn" data-fps="5">5</button>
-                  <button type="button" class="fps-btn" data-fps="10">10</button>
-                  <button type="button" class="fps-btn active" data-fps="20">20</button>
-                  <button type="button" class="fps-btn" data-fps="25">25</button>
-                  <button type="button" class="fps-btn" data-fps="50">50</button>
-                </div>
-              </div>
-
-              <div class="deck-group">
-                <div class="deck-label-row">
-                  <label class="deck-label" for="rate-range">COMPRESSION RATE</label>
-                  <span class="deck-micro">--rate 0..12</span>
-                </div>
-                <div class="slider-row">
-                  <input id="rate-range" type="range" min="0" max="6" step="0.1" value="1.5">
-                  <input id="rate-num" type="number" min="0" max="12" step="0.1" value="1.5" aria-label="Compression rate">
-                </div>
-                <div class="rate-scale" aria-hidden="true">
-                  <span>0.5 Fine</span>
-                  <span>1.0 Balanced</span>
-                  <span>2.5 Small</span>
-                  <span>4.0+ Tiny</span>
-                </div>
-              </div>
-
-              <div class="budget-box" id="budget-box">
-                <div class="budget-row">
-                  <span>Frames to encode</span>
-                  <strong id="budget-frames">60</strong>
-                </div>
-                <div class="budget-row">
-                  <span>Raw RGB24 buffer</span>
-                  <strong id="budget-ram">39.6 MB</strong>
-                </div>
-              </div>
-
-              <button type="button" id="btn-encode" class="btn btn-primary btn-encode">
-                <span id="btn-encode-text">Encode GIF</span>
-                <span id="dirty-dot" class="dirty-dot" hidden title="Settings changed since last encode"></span>
-              </button>
-            </aside>
-          </div>
+    <!-- LANDING -->
+    <section id="drop-view" class="only-landing" aria-label="Upload video">
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop a video here or click to select">
+        <div class="drop-main">Drop a video here or click to select</div>
+        <div class="drop-sub">MP4, MOV, WebM · clips over 15s can be trimmed inline</div>
+        <div class="drop-samples">
+          or start with a sample clip:
+          <a href="#sample-sunset" class="sample-link" data-sample="./samples/sunset.mp4" data-name="sunset.mp4">sunset.mp4</a>
+          ·
+          <a href="#sample-kinetic" class="sample-link" data-sample="./samples/kinetic.mp4" data-name="kinetic.mp4">kinetic.mp4</a>
         </div>
       </div>
-    </section>
 
-    <section id="benchmarks" class="editorial-section">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">PUBLISHED BENCHMARKS</span>
-          <h2>Smaller GIFs at matched visual quality</h2>
-          <p class="section-intro">
-            In <a href="https://github.com/jordanful/supergif" target="_blank" rel="noopener">jordanful/supergif</a>’s 11-clip BD-rate benchmark (wildlife, fast action, time-lapses, and screen recordings at matched DSSIM), Supergif produced smaller GIF89a files than every mainstream encoder:
+      <section class="docs" aria-label="About and benchmarks">
+        <div>
+          <h2>About this tool</h2>
+          <p>Supergif builds scene-aware GIF89a palettes and skips redundant pixel updates between frames, producing smaller files without heavy banding. Everything runs inside a 108 KB WebAssembly worker in this tab, with no server queue, no watermarks, and no file uploads.</p>
+          <p>Paste a clip from your clipboard or drop an MP4, MOV, or WebM screen recording to trim, resize, adjust frame rate, and compare before downloading.</p>
+        </div>
+        <div>
+          <h2>File size vs other encoders</h2>
+          <table class="bench">
+            <thead>
+              <tr><th>Encoder</th><th>Supergif savings</th></tr>
+            </thead>
+            <tbody>
+              <tr class="best"><td>supergif</td><td>baseline</td></tr>
+              <tr><td>gifski</td><td>25.8% smaller</td></tr>
+              <tr><td>FFmpeg</td><td>30.7% smaller</td></tr>
+              <tr><td>FFmpeg + gifsicle</td><td>32.2% smaller</td></tr>
+            </tbody>
+          </table>
+          <p class="bench-note">
+            11-clip BD-rate benchmark at matched DSSIM quality (<a href="https://github.com/jordanful/supergif/blob/main/BENCHMARKS.md" target="_blank" rel="noopener">source</a>).
           </p>
         </div>
+      </section>
 
-        <div class="bench-grid">
-          <div class="bench-card">
-            <div class="bench-num">−25.8%</div>
-            <div class="bench-vs">smaller than <strong>gifski</strong></div>
-            <div class="bench-bar"><div class="bench-fill" style="width: 74.2%"></div></div>
-            <div class="bench-note">Pooled BD-rate at matched DSSIM</div>
-          </div>
-          <div class="bench-card">
-            <div class="bench-num">−30.7%</div>
-            <div class="bench-vs">smaller than <strong>FFmpeg</strong></div>
-            <div class="bench-bar"><div class="bench-fill" style="width: 69.3%"></div></div>
-            <div class="bench-note">vs. FFmpeg 256-color palettegen + dithering</div>
-          </div>
-          <div class="bench-card">
-            <div class="bench-num">−32.2%</div>
-            <div class="bench-vs">smaller than <strong>FFmpeg + gifsicle</strong></div>
-            <div class="bench-bar"><div class="bench-fill" style="width: 67.8%"></div></div>
-            <div class="bench-note">vs. gifsicle -O3 --lossy=80</div>
-          </div>
-        </div>
+      <section class="faq" id="faq" aria-label="Frequently asked questions">
+        <h2>FAQ</h2>
+        <details>
+          <summary>Are my videos uploaded to a server?</summary>
+          <p>No. Supergif runs completely locally inside your browser using a 108 KB Rust WebAssembly binary in a Web Worker. Your video files never leave your device.</p>
+        </details>
+        <details>
+          <summary>Why are supergif GIFs smaller than FFmpeg or gifski?</summary>
+          <p>Supergif uses rate-distortion optimization inside the standard GIF89a format: it builds scene-aware palettes, holds unchanged pixels across frames, and prices pixel choices against the LZW compressor dictionary. Across 11 published benchmark clips at matched DSSIM quality, supergif produced files 25.8% smaller than gifski, 30.7% smaller than FFmpeg, and 32.2% smaller than FFmpeg + gifsicle (<code>--lossy=80</code>).</p>
+        </details>
+        <details>
+          <summary>What video formats can I convert to GIF?</summary>
+          <p>Any video your browser can decode natively, including MP4 (H.264/HEVC), MOV (iPhone and macOS screen recordings), and WebM (VP8/VP9/AV1).</p>
+        </details>
+        <details>
+          <summary>Why is the clip selection capped at 15 seconds?</summary>
+          <p>Supergif analyzes the entire clip in memory at once to train optimal scene palettes and detect shot cuts. Capping the encoded window to 15 seconds keeps browser memory safe and responsive. For longer videos, slide the 15-second trim window to any part of the clip.</p>
+        </details>
+        <details>
+          <summary>What does the Rate slider do?</summary>
+          <p>Rate maps directly to supergif's <code>--rate</code> parameter. Lower values like <code>0.5</code> preserve finer grain and motion detail; higher values like <code>2.5</code> to <code>4.0</code> trade subtle pixel differences for much smaller GIF file sizes.</p>
+        </details>
+        <details>
+          <summary>Why are only 5, 10, 20, 25, and 50 FPS offered?</summary>
+          <p>The GIF89a specification stores frame delays in hundredths of a second (centiseconds). Only divisors of 100 such as 5, 10, 20, 25, and 50 FPS play back at exact, drift-free speed in every browser and chat app.</p>
+        </details>
+      </section>
 
-        <p class="bench-source">
-          Source: <a href="https://jordanful.github.io/supergif/" target="_blank" rel="noopener">Supergif interactive rate–distortion report</a> · <a href="https://github.com/jordanful/supergif/blob/main/BENCHMARKS.md" target="_blank" rel="noopener">BENCHMARKS.md</a>.
-        </p>
-      </div>
+      <footer class="footer">
+        <span>100% local · GIF89a · <a href="https://github.com/gucasbot/supergif" target="_blank" rel="noopener">GitHub</a></span>
+        <span id="wasm-status" class="mono-muted">wasm: loading…</span>
+      </footer>
     </section>
 
-    <section id="how-it-works" class="editorial-section editorial-alt">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">ARCHITECTURE</span>
-          <h2>How Supergif compresses GIFs in your browser</h2>
+    <!-- ACTIVE WORKSPACE -->
+    <section id="studio-view" class="only-active" aria-label="GIF encoder workspace" hidden>
+      <div class="controls-box">
+        <div class="controls-row">
+          <div class="ctrl">
+            <label for="width-select">Width:</label>
+            <select id="width-select" aria-label="Output width">
+              <option value="640">640 px</option>
+              <option value="480">480 px</option>
+              <option value="360">360 px</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label for="fps-select">FPS:</label>
+            <select id="fps-select" aria-label="Frame rate">
+              <option value="50">50 fps</option>
+              <option value="25">25 fps</option>
+              <option value="20" selected>20 fps</option>
+              <option value="10">10 fps</option>
+              <option value="5">5 fps</option>
+            </select>
+          </div>
+          <div class="ctrl ctrl-rate">
+            <label for="rate-range">Rate:</label>
+            <input id="rate-range" type="range" min="0" max="6" step="0.1" value="1.5" aria-label="Compression rate">
+            <span id="rate-val" class="mono-val">1.5</span>
+          </div>
+          <div class="ctrl">
+            <label for="preset-select">Preset:</label>
+            <select id="preset-select" aria-label="Encoding preset">
+              <option value="balanced" selected>Balanced</option>
+              <option value="social">Social / X</option>
+              <option value="crisp">Crisp</option>
+              <option value="tiny">Tiny</option>
+              <option value="custom" disabled hidden>Custom</option>
+            </select>
+          </div>
         </div>
 
-        <div class="feature-grid">
-          <article class="feature-card">
-            <span class="feature-num">01</span>
-            <h3>LZW-aware pixel choices</h3>
-            <p>Most GIF converters pick palette colors and dither each frame blindly, then hand the result to an LZW compressor. Supergif prices every candidate pixel against the live LZW phrase trie so it prefers patterns that compress cheaply.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-num">02</span>
-            <h3>Scene palettes &amp; temporal hold</h3>
-            <p>Supergif detects shot cuts automatically, trains optimal perceptual-Lab color palettes per scene, and reuses unchanged pixels from the previous frame to eliminate background shimmer and shrink file size.</p>
-          </article>
-          <article class="feature-card">
-            <span class="feature-num">03</span>
-            <h3>100% local Rust WebAssembly</h3>
-            <p>The zero-dependency Rust encoder compiles to a 108 KB <code>supergif.wasm</code> binary running inside a Web Worker. Your MP4, MOV, or WebM clips are decoded and encoded on your own CPU — nothing is ever uploaded.</p>
-          </article>
+        <div class="trim-row">
+          <span class="trim-label">Trim:</span>
+          <div id="trim-track" class="trim-bar" aria-label="Trim range">
+            <div id="trim-window" class="trim-bar-fill">
+              <div id="trim-handle-start" class="trim-knob l" role="slider" tabindex="0" aria-label="Trim start" aria-valuemin="0" aria-valuenow="0"></div>
+              <div id="trim-handle-end" class="trim-knob r" role="slider" tabindex="0" aria-label="Trim end" aria-valuemin="0" aria-valuenow="3"></div>
+            </div>
+            <div id="trim-playhead" class="trim-playhead" aria-hidden="true"></div>
+          </div>
+          <span id="trim-text" class="mono-val trim-readout">0.0s – 3.0s (3.0s)</span>
+          <button type="button" id="btn-reset-trim" class="link-btn" hidden>reset</button>
         </div>
-
-        <div class="formats-strip">
-          <div class="format-item">
-            <strong>MP4 to GIF</strong>
-            <span>Turn H.264/HEVC clips, product demos, and screen captures into lightweight looping GIFs.</span>
-          </div>
-          <div class="format-item">
-            <strong>MOV to GIF</strong>
-            <span>Convert iPhone videos and macOS QuickTime recordings straight from your device with zero uploads.</span>
-          </div>
-          <div class="format-item">
-            <strong>WebM to GIF</strong>
-            <span>Re-encode browser recordings and VP9/AV1 WebM clips into universal GIF89a for Discord, Slack, GitHub, and X.</span>
-          </div>
+        <div id="cap-notice" class="cap-notice" hidden>
+          Clip is longer than 15s — drag the selected window to choose any 15s segment.
         </div>
       </div>
-    </section>
 
-    <section id="faq" class="editorial-section">
-      <div class="container">
-        <div class="section-head">
-          <span class="section-kicker">FAQ</span>
-          <h2>Common questions</h2>
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+      <div class="preview-frame">
+        <div class="preview-bar">
+          <div class="view-links" role="tablist" aria-label="Preview mode">
+            <button type="button" id="tab-gif" class="view-tab" role="tab" aria-selected="false" disabled>Encoded GIF</button>
+            <button type="button" id="tab-source" class="view-tab active" role="tab" aria-selected="true">Original MP4</button>
+            <button type="button" id="tab-compare" class="view-tab" role="tab" aria-selected="false" disabled>Side-by-side</button>
+          </div>
+          <span id="file-arrow" class="mono-val file-arrow">sunset.mp4 → sunset.gif</span>
         </div>
 
-        <div class="faq-list">
-          <details class="faq-item" open>
-            <summary>Are my videos uploaded to a server?</summary>
-            <p>No. Everything happens locally inside your browser tab using WebAssembly and a background Web Worker. Your video files never leave your computer or phone, and the tool even works offline once loaded.</p>
-          </details>
-          <details class="faq-item">
-            <summary>Why are Supergif GIFs smaller than FFmpeg or gifski?</summary>
-            <p>Standard encoders treat color quantization and LZW compression as separate steps. Supergif combines them with rate-distortion optimization: it weighs perceptual color error in Lab space against exact LZW bit cost, and holds static pixels across frames. Across 11 published benchmark clips, this saved 25.8% vs. gifski and 30.7% vs. FFmpeg at matched DSSIM quality.</p>
-          </details>
-          <details class="faq-item">
-            <summary>What video formats are supported?</summary>
-            <p>Any video your browser decodes natively works — including MP4 (H.264), MOV (macOS &amp; iOS), and WebM (VP8/VP9/AV1). Output is always standard GIF89a that loops everywhere.</p>
-          </details>
-          <details class="faq-item">
-            <summary>Why is the encoded clip capped at 15 seconds?</summary>
-            <p>Supergif keeps all RGB24 frames in memory at once to detect scene cuts and train whole-shot palettes. Capping the selection to 15 seconds prevents browser tabs from running out of RAM. For longer videos, just drag the 15-second selection window to the exact moment you want.</p>
-          </details>
-          <details class="faq-item">
-            <summary>What does the Compression Rate slider control?</summary>
-            <p>It maps directly to Supergif’s <code>--rate</code> flag (0 to 12, default 1.0). Lower values (0.5) favor crisp grain and fine motion; higher values (2.5–4.0+) aggressively prefer LZW-friendly runs and temporal holds for much smaller files.</p>
-          </details>
-          <details class="faq-item">
-            <summary>Why are only 5, 10, 20, 25, and 50 FPS offered?</summary>
-            <p>The GIF89a format stores frame delays in hundredths of a second (centiseconds). Only rates that divide 100 evenly — 5, 10, 20, 25, and 50 FPS — play back at exact speed without timing drift.</p>
-          </details>
+        <div id="progress-tray" class="progress-tray" hidden>
+          <div class="progress-top">
+            <span id="progress-label" class="mono-val">Decoding frames…</span>
+            <div class="progress-right">
+              <span id="progress-pct" class="mono-val">0%</span>
+              <button type="button" id="btn-cancel" class="link-btn">cancel</button>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="pane-gif" class="preview-pane" hidden>
+          <img id="gif-preview" alt="Encoded GIF preview">
+        </div>
+
+        <div id="pane-source" class="preview-pane">
+          <video id="source-video" muted loop playsinline controls></video>
+        </div>
+
+        <div id="pane-compare" class="preview-pane compare-grid" hidden>
+          <figure class="compare-cell">
+            <video id="compare-video" muted loop playsinline></video>
+            <figcaption id="compare-src-label" class="mono-muted">Original</figcaption>
+          </figure>
+          <figure class="compare-cell">
+            <img id="compare-gif" alt="Encoded GIF comparison">
+            <figcaption class="mono-muted">Encoded GIF</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div id="result-bar" class="result-bar">
+        <div id="result-info" class="result-info">
+          640×360 · 20 fps · 60 frames · ready to encode
+        </div>
+        <div class="result-actions">
+          <button type="button" id="btn-encode" class="btn-black">Encode GIF</button>
+          <a id="btn-download" class="btn-black" download="supergif.gif" hidden>Download GIF</a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <p>
-        Browser WebAssembly port of <a href="https://github.com/jordanful/supergif" target="_blank" rel="noopener">jordanful/supergif</a>.
-        All encoding runs locally on your device.
-      </p>
-      <p class="footer-links">
-        <a href="https://github.com/gucasbot/supergif" target="_blank" rel="noopener">Source on GitHub</a>
-        <span>·</span>
-        <a href="https://jordanful.github.io/supergif/" target="_blank" rel="noopener">Original Benchmarks</a>
-      </p>
-    </div>
-  </footer>
-
-  <script type="module" src="./app.js"></script>
+  <script src="./app.js" defer></script>
 </body>
 </html>

@@ -1,14 +1,16 @@
-// Supergif Browser Studio — local Rust WASM GIF89a encoder
+// supergif — local Rust WebAssembly GIF89a encoder
 
 const MAX_CLIP_SECONDS = 15;
 const MIN_CLIP_SECONDS = 0.2;
 
 const PRESETS = {
-  social:  { width: 640, fps: 20, rate: 1.5 },
-  discord: { width: 480, fps: 20, rate: 2.5 },
-  crisp:   { width: 640, fps: 20, rate: 0.5 },
-  tiny:    { width: 360, fps: 10, rate: 4.0 },
+  balanced: { width: 640, fps: 20, rate: 1.5 },
+  social:   { width: 480, fps: 20, rate: 2.5 },
+  crisp:    { width: 640, fps: 20, rate: 0.5 },
+  tiny:     { width: 360, fps: 10, rate: 4.0 },
 };
+
+const WIDTH_CHOICES = [960, 800, 640, 480, 360, 320, 240];
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,61 +20,43 @@ const els = {
   dropView: $("drop-view"),
   dropzone: $("dropzone"),
   fileInput: $("file-input"),
-  btnChoose: $("btn-choose"),
+  btnChooseAnother: $("btn-choose-another"),
   studioView: $("studio-view"),
-  fileName: $("file-name"),
-  fileSpecs: $("file-specs"),
-  btnNewVideo: $("btn-new-video"),
-  tabSource: $("tab-source"),
-  tabGif: $("tab-gif"),
-  tabCompare: $("tab-compare"),
-  stageBadge: $("stage-badge"),
-  paneSource: $("pane-source"),
-  paneGif: $("pane-gif"),
-  paneCompare: $("pane-compare"),
-  sourceVideo: $("source-video"),
-  compareVideo: $("compare-video"),
-  gifPreview: $("gif-preview"),
-  compareGif: $("compare-gif"),
-  progressTray: $("progress-tray"),
-  progressLabel: $("progress-label"),
-  progressPct: $("progress-pct"),
-  progressFill: $("progress-fill"),
-  btnCancel: $("btn-cancel"),
-  btnPlay: $("btn-play"),
-  iconPlay: $("icon-play"),
-  iconPause: $("icon-pause"),
-  trimRangeText: $("trim-range-text"),
-  trimDurText: $("trim-dur-text"),
-  btnResetTrim: $("btn-reset-trim"),
+  widthSelect: $("width-select"),
+  fpsSelect: $("fps-select"),
+  rateRange: $("rate-range"),
+  rateVal: $("rate-val"),
+  presetSelect: $("preset-select"),
   trimTrack: $("trim-track"),
   trimWindow: $("trim-window"),
   trimHandleStart: $("trim-handle-start"),
   trimHandleEnd: $("trim-handle-end"),
   trimPlayhead: $("trim-playhead"),
+  trimText: $("trim-text"),
+  btnResetTrim: $("btn-reset-trim"),
   capNotice: $("cap-notice"),
-  resultBar: $("result-bar"),
-  statSize: $("stat-size"),
-  statRatio: $("stat-ratio"),
-  statDims: $("stat-dims"),
-  statRateUsed: $("stat-rate-used"),
-  statFrames: $("stat-frames"),
-  statFpsUsed: $("stat-fps-used"),
-  statTime: $("stat-time"),
-  statDecodeTime: $("stat-decode-time"),
-  btnDownload: $("btn-download"),
   errorBanner: $("error-banner"),
-  widthRange: $("width-range"),
-  widthNum: $("width-num"),
-  dimsPreview: $("dims-preview"),
-  rateRange: $("rate-range"),
-  rateNum: $("rate-num"),
-  budgetBox: $("budget-box"),
-  budgetFrames: $("budget-frames"),
-  budgetRam: $("budget-ram"),
+  tabGif: $("tab-gif"),
+  tabSource: $("tab-source"),
+  tabCompare: $("tab-compare"),
+  fileArrow: $("file-arrow"),
+  progressTray: $("progress-tray"),
+  progressLabel: $("progress-label"),
+  progressPct: $("progress-pct"),
+  progressFill: $("progress-fill"),
+  btnCancel: $("btn-cancel"),
+  paneGif: $("pane-gif"),
+  paneSource: $("pane-source"),
+  paneCompare: $("pane-compare"),
+  gifPreview: $("gif-preview"),
+  sourceVideo: $("source-video"),
+  compareVideo: $("compare-video"),
+  compareGif: $("compare-gif"),
+  compareSrcLabel: $("compare-src-label"),
+  resultBar: $("result-bar"),
+  resultInfo: $("result-info"),
   btnEncode: $("btn-encode"),
-  btnEncodeText: $("btn-encode-text"),
-  dirtyDot: $("dirty-dot"),
+  btnDownload: $("btn-download"),
 };
 
 const state = {
@@ -90,13 +74,14 @@ const state = {
   width: 640,
   fps: 20,
   rate: 1.5,
-  activePreset: "social",
+  activePreset: "balanced",
   activeTab: "source",
   encoding: false,
   cancelled: false,
   jobId: 0,
   lastEncodedKey: null,
   lastStats: null,
+  wasmReady: false,
 };
 
 let worker = null;
@@ -106,7 +91,9 @@ function spawnWorker() {
   worker.postMessage({ type: "warmup" });
   worker.addEventListener("message", (e) => {
     if (e.data && e.data.type === "ready") {
-      els.wasmStatus.textContent = "WASM · READY";
+      state.wasmReady = true;
+      window.__supergifReady = true;
+      if (els.wasmStatus) els.wasmStatus.textContent = "wasm: ready (108 KB)";
     }
   });
   return worker;
@@ -119,13 +106,25 @@ function fmtBytes(n) {
   return (n / (1024 * 1024)).toFixed(2) + " MB";
 }
 
-function fmtSec(s) {
-  return s.toFixed(2) + "s";
+function fmtSecShort(s) {
+  return s.toFixed(1) + "s";
 }
 
 function computeHeight(w) {
   const ratio = state.srcHeight / Math.max(1, state.srcWidth);
   return Math.max(2, Math.round((w * ratio) / 2) * 2);
+}
+
+function fileExtLabel(name) {
+  const m = /\.([a-z0-9]+)$/i.exec(name || "");
+  if (!m) return "Video";
+  const ext = m[1].toUpperCase();
+  return ext === "WEBM" ? "WebM" : ext;
+}
+
+function gifOutputName(name) {
+  const base = (name || "supergif").replace(/\.[^.]+$/, "") || "supergif";
+  return base + ".gif";
 }
 
 function settingsKey() {
@@ -148,57 +147,93 @@ function showError(msg) {
   }
 }
 
-function updateDirtyIndicator() {
-  const dirty = Boolean(state.lastEncodedKey && state.lastEncodedKey !== settingsKey());
-  els.dirtyDot.hidden = !dirty;
-  if (!state.encoding) {
-    els.btnEncodeText.textContent = state.lastEncodedKey
-      ? dirty ? "Re-encode GIF" : "Encode GIF"
-      : "Encode GIF";
+function populateWidthOptions() {
+  const maxW = Math.max(160, Math.min(1280, state.srcWidth));
+  const vals = new Set();
+  for (const w of WIDTH_CHOICES) {
+    if (w <= maxW) vals.add(w);
+  }
+  vals.add(maxW);
+  const sorted = [...vals].sort((a, b) => b - a);
+  els.widthSelect.innerHTML = "";
+  for (const w of sorted) {
+    const opt = document.createElement("option");
+    opt.value = String(w);
+    opt.textContent = w + " px";
+    els.widthSelect.appendChild(opt);
   }
 }
 
-function updatePresetHighlight() {
-  let matched = null;
+function detectPreset() {
+  const maxW = Math.max(160, Math.min(1280, state.srcWidth));
   for (const [key, p] of Object.entries(PRESETS)) {
-    const targetW = Math.min(p.width, Math.max(160, state.srcWidth));
+    const targetW = Math.min(p.width, maxW);
     if (
       Math.abs(state.width - targetW) <= 2 &&
       state.fps === p.fps &&
       Math.abs(state.rate - p.rate) < 0.05
     ) {
-      matched = key;
-      break;
+      return key;
     }
   }
-  state.activePreset = matched;
-  document.querySelectorAll(".preset-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.preset === matched);
-  });
+  return "custom";
+}
+
+function updateResultBar() {
+  const h = computeHeight(state.width);
+  const selDur = Math.max(MIN_CLIP_SECONDS, state.trimEnd - state.trimStart);
+  const frames = Math.max(1, Math.round(selDur * state.fps));
+  const hasGif = Boolean(state.lastStats && state.gifUrl);
+  const dirty = Boolean(state.lastEncodedKey && state.lastEncodedKey !== settingsKey());
+
+  if (hasGif) {
+    const s = state.lastStats;
+    const sizePart =
+      state.fileSize > 0
+        ? s.gifSize < state.fileSize
+          ? " (from " + fmtBytes(state.fileSize) + ", -" + Math.round((1 - s.gifSize / state.fileSize) * 100) + "%)"
+          : " (source " + fmtBytes(state.fileSize) + ")"
+        : "";
+    els.resultInfo.innerHTML =
+      "<strong>" + fmtBytes(s.gifSize) + "</strong>" +
+      sizePart +
+      " · " + s.width + "×" + s.height +
+      " · " + s.fps + " fps" +
+      " · " + s.frames + " frames" +
+      " · " + (s.encodeMs / 1000).toFixed(1) + "s";
+
+    els.btnEncode.className = "btn-plain";
+    els.btnEncode.textContent = state.encoding ? "Encoding…" : dirty ? "Re-encode*" : "Re-encode";
+    els.btnDownload.hidden = false;
+  } else {
+    els.resultInfo.textContent =
+      state.width + "×" + h +
+      " · " + state.fps + " fps" +
+      " · " + frames + " frames" +
+      " · ready to encode";
+    els.btnEncode.className = "btn-black";
+    els.btnEncode.textContent = state.encoding ? "Encoding…" : "Encode GIF";
+    els.btnDownload.hidden = true;
+  }
 }
 
 function updateControlsUI() {
-  const h = computeHeight(state.width);
-  els.widthRange.value = String(Math.min(Number(els.widthRange.max), state.width));
-  els.widthNum.value = String(state.width);
-  els.dimsPreview.textContent = state.width + " × " + h;
+  if (![...els.widthSelect.options].some((o) => Number(o.value) === state.width)) {
+    const opt = document.createElement("option");
+    opt.value = String(state.width);
+    opt.textContent = state.width + " px";
+    els.widthSelect.appendChild(opt);
+  }
+  els.widthSelect.value = String(state.width);
+  els.fpsSelect.value = String(state.fps);
+  els.rateRange.value = String(Math.min(6, Math.max(0, state.rate)));
+  els.rateVal.textContent = state.rate.toFixed(1);
 
-  els.rateRange.value = String(Math.min(6, state.rate));
-  els.rateNum.value = String(state.rate);
+  const matched = detectPreset();
+  state.activePreset = matched;
+  els.presetSelect.value = matched;
 
-  document.querySelectorAll(".fps-btn").forEach((btn) => {
-    btn.classList.toggle("active", Number(btn.dataset.fps) === state.fps);
-  });
-
-  const selDur = Math.max(MIN_CLIP_SECONDS, state.trimEnd - state.trimStart);
-  const frames = Math.max(1, Math.round(selDur * state.fps));
-  const rawBytes = frames * state.width * h * 3;
-  els.budgetFrames.textContent = frames + " frames (" + selDur.toFixed(2) + "s)";
-  els.budgetRam.textContent = fmtBytes(rawBytes);
-  els.budgetBox.classList.toggle("warn", rawBytes > 120 * 1024 * 1024);
-
-  updatePresetHighlight();
-  updateDirtyIndicator();
+  updateResultBar();
 }
 
 function updateTrimUI() {
@@ -207,46 +242,48 @@ function updateTrimUI() {
   const widthPct = ((state.trimEnd - state.trimStart) / dur) * 100;
   els.trimWindow.style.left = leftPct + "%";
   els.trimWindow.style.width = Math.max(1, widthPct) + "%";
-  els.trimRangeText.textContent = fmtSec(state.trimStart) + " – " + fmtSec(state.trimEnd);
-  els.trimDurText.textContent = fmtSec(state.trimEnd - state.trimStart);
+
+  const selDur = Math.max(0, state.trimEnd - state.trimStart);
+  els.trimText.textContent =
+    fmtSecShort(state.trimStart) + " – " + fmtSecShort(state.trimEnd) + " (" + fmtSecShort(selDur) + ")";
+  els.trimHandleStart.setAttribute("aria-valuemax", state.duration.toFixed(2));
+  els.trimHandleEnd.setAttribute("aria-valuemax", state.duration.toFixed(2));
   els.trimHandleStart.setAttribute("aria-valuenow", state.trimStart.toFixed(2));
   els.trimHandleEnd.setAttribute("aria-valuenow", state.trimEnd.toFixed(2));
+
+  const defaultEnd = Math.min(state.duration, MAX_CLIP_SECONDS);
+  const isDefault = Math.abs(state.trimStart) < 0.01 && Math.abs(state.trimEnd - defaultEnd) < 0.01;
+  els.btnResetTrim.hidden = isDefault;
+
   updateControlsUI();
 }
 
 function setTab(tab) {
   state.activeTab = tab;
-  els.tabSource.classList.toggle("active", tab === "source");
   els.tabGif.classList.toggle("active", tab === "gif");
+  els.tabSource.classList.toggle("active", tab === "source");
   els.tabCompare.classList.toggle("active", tab === "compare");
-  els.tabSource.setAttribute("aria-selected", String(tab === "source"));
   els.tabGif.setAttribute("aria-selected", String(tab === "gif"));
+  els.tabSource.setAttribute("aria-selected", String(tab === "source"));
   els.tabCompare.setAttribute("aria-selected", String(tab === "compare"));
 
-  els.paneSource.hidden = tab !== "source";
   els.paneGif.hidden = tab !== "gif";
+  els.paneSource.hidden = tab !== "source";
   els.paneCompare.hidden = tab !== "compare";
 
   if (tab === "source") {
-    els.stageBadge.textContent = "SOURCE";
     els.compareVideo.pause();
+    els.trimPlayhead.hidden = false;
   } else if (tab === "gif") {
-    els.stageBadge.textContent = "GIF89a";
     els.sourceVideo.pause();
     els.compareVideo.pause();
+    els.trimPlayhead.hidden = true;
   } else if (tab === "compare") {
-    els.stageBadge.textContent = "COMPARE";
+    els.trimPlayhead.hidden = true;
     els.sourceVideo.pause();
     els.compareVideo.currentTime = state.trimStart;
     els.compareVideo.play().catch(() => {});
   }
-  syncPlayIcons();
-}
-
-function syncPlayIcons() {
-  const playing = !els.sourceVideo.paused;
-  els.iconPlay.hidden = playing;
-  els.iconPause.hidden = !playing;
 }
 
 async function loadVideoBlob(blob, name) {
@@ -266,8 +303,8 @@ async function loadVideoBlob(blob, name) {
   state.videoUrl = URL.createObjectURL(blob);
   state.lastEncodedKey = null;
   state.lastStats = null;
+  window.__supergifStats = null;
 
-  els.resultBar.hidden = true;
   els.tabGif.disabled = true;
   els.tabCompare.disabled = true;
   els.gifPreview.removeAttribute("src");
@@ -275,10 +312,7 @@ async function loadVideoBlob(blob, name) {
 
   await new Promise((resolve, reject) => {
     const v = els.sourceVideo;
-    const onLoaded = () => {
-      cleanup();
-      resolve();
-    };
+    const onLoaded = () => { cleanup(); resolve(); };
     const onErr = () => {
       cleanup();
       reject(new Error("Could not decode this video in your browser. Try an MP4 (H.264), MOV, or WebM clip."));
@@ -307,24 +341,24 @@ async function loadVideoBlob(blob, name) {
   state.trimEnd = Math.min(state.duration, MAX_CLIP_SECONDS);
   els.capNotice.hidden = state.duration <= MAX_CLIP_SECONDS;
 
-  const maxSliderW = Math.max(160, Math.min(960, state.srcWidth));
-  els.widthRange.max = String(maxSliderW);
-  els.widthRange.min = String(Math.min(160, maxSliderW));
-  state.width = Math.min(PRESETS.social.width, maxSliderW);
-  state.fps = PRESETS.social.fps;
-  state.rate = PRESETS.social.rate;
+  populateWidthOptions();
+  const maxW = Math.max(160, Math.min(1280, state.srcWidth));
+  state.width = Math.min(PRESETS.balanced.width, maxW);
+  state.fps = PRESETS.balanced.fps;
+  state.rate = PRESETS.balanced.rate;
 
-  els.fileName.textContent = state.fileName;
-  els.fileSpecs.textContent = state.srcWidth + "×" + state.srcHeight + " · " + fmtSec(state.duration) + " · " + fmtBytes(state.fileSize);
+  const ext = fileExtLabel(state.fileName);
+  els.tabSource.textContent = "Original " + ext;
+  els.compareSrcLabel.textContent = "Original " + ext;
+  els.fileArrow.textContent = state.fileName + " → " + gifOutputName(state.fileName);
 
-  els.dropView.hidden = true;
+  document.body.classList.add("active");
   els.studioView.hidden = false;
   setTab("source");
   updateTrimUI();
 
   els.sourceVideo.currentTime = state.trimStart;
   els.sourceVideo.play().catch(() => {});
-  syncPlayIcons();
 }
 
 function onVideoTimeUpdate() {
@@ -337,8 +371,6 @@ function onVideoTimeUpdate() {
 }
 
 els.sourceVideo.addEventListener("timeupdate", onVideoTimeUpdate);
-els.sourceVideo.addEventListener("play", syncPlayIcons);
-els.sourceVideo.addEventListener("pause", syncPlayIcons);
 els.compareVideo.addEventListener("timeupdate", () => {
   if (els.compareVideo.currentTime < state.trimStart || els.compareVideo.currentTime >= state.trimEnd) {
     els.compareVideo.currentTime = state.trimStart;
@@ -409,6 +441,7 @@ function setupTrimInteractions() {
     }
     updateTrimUI();
   };
+
   els.trimHandleStart.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") { e.preventDefault(); nudge("start", -0.1); }
     if (e.key === "ArrowRight") { e.preventDefault(); nudge("start", 0.1); }
@@ -506,7 +539,7 @@ function cancelEncode() {
   spawnWorker();
   els.progressTray.hidden = true;
   els.btnEncode.disabled = false;
-  updateDirtyIndicator();
+  updateResultBar();
 }
 
 async function runEncode() {
@@ -522,7 +555,7 @@ async function runEncode() {
   const rate = state.rate;
 
   els.btnEncode.disabled = true;
-  els.btnEncodeText.textContent = "Encoding…";
+  els.btnEncode.textContent = "Encoding…";
   els.progressTray.hidden = false;
   setProgress("Decoding video frames…", 2);
 
@@ -542,7 +575,7 @@ async function runEncode() {
     const decodeMs = performance.now() - tDecode0;
     if (state.cancelled || myJob !== state.jobId) return;
 
-    setProgress("Analyzing scenes & training palette…", 30);
+    setProgress("Analyzing scenes & palette…", 30);
 
     const { gifBuffer, encodeMs } = await new Promise((resolve, reject) => {
       const onMsg = (e) => {
@@ -589,31 +622,15 @@ async function runEncode() {
     state.gifBytes = new Uint8Array(gifBuffer);
     state.lastEncodedKey = key;
 
-    const baseName = state.fileName.replace(/.[^.]+$/, "") || "supergif";
     els.gifPreview.src = state.gifUrl;
     els.compareGif.src = state.gifUrl;
     els.btnDownload.href = state.gifUrl;
-    els.btnDownload.download = baseName + "-supergif.gif";
+    els.btnDownload.download = gifOutputName(state.fileName);
 
     const totalMs = decodeMs + encodeMs;
-    const ratio = state.fileSize > 0 ? (gifBlob.size / state.fileSize) : 0;
-    const ratioText = state.fileSize > 0
-      ? ratio < 1
-        ? Math.round((1 - ratio) * 100) + "% smaller than video"
-        : ratio.toFixed(1) + "× source video"
-      : "GIF89a";
-
-    els.statSize.textContent = fmtBytes(gifBlob.size);
-    els.statRatio.textContent = ratioText;
-    els.statDims.textContent = outW + " × " + outH;
-    els.statRateUsed.textContent = "rate " + rate;
-    els.statFrames.textContent = String(numFrames);
-    els.statFpsUsed.textContent = fps + " fps";
-    els.statTime.textContent = (encodeMs / 1000).toFixed(2) + "s";
-    els.statDecodeTime.textContent = "decode " + (decodeMs / 1000).toFixed(2) + "s";
-
     state.lastStats = {
       gifSize: gifBlob.size,
+      sourceSize: state.fileSize,
       width: outW,
       height: outH,
       frames: numFrames,
@@ -629,8 +646,8 @@ async function runEncode() {
 
     els.tabGif.disabled = false;
     els.tabCompare.disabled = false;
-    els.resultBar.hidden = false;
     setTab("gif");
+    updateResultBar();
   } catch (err) {
     if (err && err.message !== "CANCELLED") {
       showError("Encoding failed: " + (err.message || String(err)));
@@ -640,17 +657,28 @@ async function runEncode() {
       state.encoding = false;
       els.btnEncode.disabled = false;
       els.progressTray.hidden = true;
-      updateDirtyIndicator();
+      updateResultBar();
     }
   }
 }
 
-els.btnChoose.addEventListener("click", (e) => {
-  e.stopPropagation();
-  els.fileInput.click();
-});
+/* Events */
 els.dropzone.addEventListener("click", () => els.fileInput.click());
-els.btnNewVideo.addEventListener("click", () => els.fileInput.click());
+els.dropzone.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    els.fileInput.click();
+  }
+});
+
+els.btnChooseAnother.addEventListener("click", (e) => {
+  e.preventDefault();
+  if (state.encoding) cancelEncode();
+  els.sourceVideo.pause();
+  els.compareVideo.pause();
+  document.body.classList.remove("active");
+  els.studioView.hidden = true;
+});
 
 els.fileInput.addEventListener("change", () => {
   const f = els.fileInput.files && els.fileInput.files[0];
@@ -658,13 +686,15 @@ els.fileInput.addEventListener("change", () => {
   els.fileInput.value = "";
 });
 
-document.querySelectorAll(".sample-card").forEach((btn) => {
-  btn.addEventListener("click", async () => {
+document.querySelectorAll(".sample-link").forEach((link) => {
+  link.addEventListener("click", async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     try {
-      const res = await fetch(btn.dataset.sample);
+      const res = await fetch(link.dataset.sample);
       if (!res.ok) throw new Error("Failed to fetch sample clip");
       const blob = await res.blob();
-      await loadVideoBlob(blob, btn.dataset.name);
+      await loadVideoBlob(blob, link.dataset.name);
     } catch (err) {
       showError(err.message || String(err));
     }
@@ -702,17 +732,33 @@ window.addEventListener("paste", (e) => {
   }
 });
 
+els.tabGif.addEventListener("click", () => { if (!els.tabGif.disabled) setTab("gif"); });
 els.tabSource.addEventListener("click", () => setTab("source"));
-els.tabGif.addEventListener("click", () => setTab("gif"));
-els.tabCompare.addEventListener("click", () => setTab("compare"));
+els.tabCompare.addEventListener("click", () => { if (!els.tabCompare.disabled) setTab("compare"); });
 
-els.btnPlay.addEventListener("click", () => {
-  if (els.sourceVideo.paused) {
-    if (state.activeTab !== "source") setTab("source");
-    els.sourceVideo.play().catch(() => {});
-  } else {
-    els.sourceVideo.pause();
-  }
+els.widthSelect.addEventListener("change", () => {
+  state.width = Number(els.widthSelect.value) || 640;
+  updateControlsUI();
+});
+
+els.fpsSelect.addEventListener("change", () => {
+  state.fps = Number(els.fpsSelect.value) || 20;
+  updateControlsUI();
+});
+
+els.rateRange.addEventListener("input", () => {
+  state.rate = Math.round(Number(els.rateRange.value) * 10) / 10;
+  updateControlsUI();
+});
+
+els.presetSelect.addEventListener("change", () => {
+  const p = PRESETS[els.presetSelect.value];
+  if (!p) return;
+  const maxW = Math.max(160, Math.min(1280, state.srcWidth));
+  state.width = Math.min(p.width, maxW);
+  state.fps = p.fps;
+  state.rate = p.rate;
+  updateControlsUI();
 });
 
 els.btnResetTrim.addEventListener("click", () => {
@@ -722,50 +768,16 @@ els.btnResetTrim.addEventListener("click", () => {
   updateTrimUI();
 });
 
-document.querySelectorAll(".preset-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const p = PRESETS[btn.dataset.preset];
-    if (!p) return;
-    state.width = Math.min(p.width, Math.max(160, state.srcWidth));
-    state.fps = p.fps;
-    state.rate = p.rate;
-    updateControlsUI();
-  });
-});
-
-els.widthRange.addEventListener("input", () => {
-  state.width = Number(els.widthRange.value);
-  updateControlsUI();
-});
-els.widthNum.addEventListener("change", () => {
-  const v = Math.max(64, Math.min(1280, Math.round(Number(els.widthNum.value) || 480)));
-  state.width = v;
-  updateControlsUI();
-});
-
-document.querySelectorAll(".fps-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    state.fps = Number(btn.dataset.fps);
-    updateControlsUI();
-  });
-});
-
-els.rateRange.addEventListener("input", () => {
-  state.rate = Number(els.rateRange.value);
-  updateControlsUI();
-});
-els.rateNum.addEventListener("change", () => {
-  const v = Math.max(0, Math.min(12, Number(els.rateNum.value) || 1.0));
-  state.rate = Math.round(v * 10) / 10;
-  updateControlsUI();
-});
-
 els.btnEncode.addEventListener("click", runEncode);
 els.btnCancel.addEventListener("click", cancelEncode);
 
 window.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && !els.studioView.hidden && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "BUTTON") {
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (e.code === "Space" && document.body.classList.contains("active") && tag !== "INPUT" && tag !== "BUTTON" && tag !== "SELECT") {
     e.preventDefault();
-    els.btnPlay.click();
+    if (state.activeTab === "source") {
+      if (els.sourceVideo.paused) els.sourceVideo.play().catch(() => {});
+      else els.sourceVideo.pause();
+    }
   }
 });
